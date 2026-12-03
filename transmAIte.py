@@ -53,14 +53,17 @@ class TransMAiTE:
         for path_key in ["export_files_display", "export_folder", "import_json", "txt_to_import"]:
             self.paths[path_key] = tk.StringVar()
 
-        self.status = tk.StringVar(value="Ready.")
+        self.status = tk.StringVar(value="Ready. Start with Step 1 to prepare your files.")
 
         self.build_ui()
         self.converter = CNV()
 
     def choose_path(self, path_variable, choice_type):
         if choice_type == "files":
-            files = filedialog.askopenfilenames(filetypes=[("SDLXLIFF files", "*.sdlxliff"), ("All files", "*.*")])
+            files = filedialog.askopenfilenames(
+                title="Select Trados (.sdlxliff) file(s) to translate",
+                filetypes=[("SDLXLIFF files", "*.sdlxliff"), ("All files", "*.*")]
+            )
             if files:
                 self.selected_files = [f.replace("\\", "/") for f in files]
                 first_file = self.selected_files[0]
@@ -78,13 +81,26 @@ class TransMAiTE:
                 self.paths["import_json"].set(project_folder + "/export.json")
                 self.paths["txt_to_import"].set(project_folder + "/target.txt")
 
-        elif choice_type == "file":
-            chosen = filedialog.askopenfilename()
+        elif choice_type == "json":
+            chosen = filedialog.askopenfilename(
+                title="Select the project data file (export.json)",
+                filetypes=[("JSON files", "*.json"), ("All files", "*.*")]
+            )
+            if chosen:
+                path_variable.set(chosen.replace("\\", "/"))
+
+        elif choice_type == "txt":
+            chosen = filedialog.askopenfilename(
+                title="Select the file with your translations (target.txt)",
+                filetypes=[("Text files", "*.txt"), ("All files", "*.*")]
+            )
             if chosen:
                 path_variable.set(chosen.replace("\\", "/"))
 
         elif choice_type == "folder":
-            chosen = filedialog.askdirectory()
+            chosen = filedialog.askdirectory(
+                title="Choose where to save the extracted text files"
+            )
             if chosen:
                 chosen = chosen.replace("\\", "/")
                 path_variable.set(chosen)
@@ -112,12 +128,12 @@ class TransMAiTE:
     def on_export_click(self):
         out_folder = self.paths["export_folder"].get()
         if not self.selected_files or not out_folder:
-            messagebox.showwarning("Missing data", "Select SDLXLIFF file(s) and output folder.")
+            messagebox.showwarning("Missing files", "Please select your Trados file(s) and an output folder first.")
             return
         try:
-            count = self.converter.export_many(self.selected_files, out_folder)
-            message = f"Export done. Exported {count} unique segments from {len(self.selected_files)} file(s)."
-            messagebox.showinfo("Done", message)
+            count = self.converter.export(self.selected_files, out_folder)
+            message = f"Success! Extracted {count} sentences to translate. Check 'source.txt' in your output folder."
+            messagebox.showinfo("Export Complete", message)
             self.status.set(message)
         except Exception as error:
             self.status.set("ERROR: " + str(error))
@@ -127,16 +143,16 @@ class TransMAiTE:
         txt_file = self.paths["txt_to_import"].get()
         json_file = self.paths["import_json"].get()
         if not txt_file or not json_file:
-            messagebox.showwarning("Missing data", "Select Project JSON and Translated TXT.")
+            messagebox.showwarning("Missing files", "Please select both 'export.json' and your translated 'target.txt' file.")
             return
         try:
             count = self.converter.import_many(txt_file, json_file)
             if count == 0:
-                message = "WARNING: Line count mismatch or no target translations found."
-                messagebox.showwarning("Warning", message)
+                message = "Nothing imported: 'target.txt' is empty or has a different number of lines than 'source.txt'."
+                messagebox.showwarning("Nothing Imported", message)
             else:
-                message = f"Import done. Inserted {count} segments across files."
-                messagebox.showinfo("Done", message)
+                message = f"Success! Saved {count} translated sentences back into your Trados file(s)."
+                messagebox.showinfo("Import Complete", message)
             self.status.set(message)
         except Exception as error:
             self.status.set("ERROR: " + str(error))
@@ -144,17 +160,24 @@ class TransMAiTE:
 
     def build_ui(self):
         # Sekcja Export
-        export_frame = self.section(">> Export << .sdlxliff(s) ==> single export.json & source.txt, target.txt:\n  exports only segments without statuses:\n"
-                                    "    Translated, ApprovedTranslation, ApprovedSignOff, RejectedTranslation, RejectedSignOff, locked='true'\n  Deduplicates repetitions across all selected files into one source.txt")
-        self.row(export_frame, 0, "SDLXLIFF file(s):", self.paths["export_files_display"], "files")
-        self.row(export_frame, 1, "Output folder:", self.paths["export_folder"], "folder")
-        self.button(export_frame, "Create folder and export .sdlxliff(s) to single export.json & 2x .txt", self.on_export_click).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
+        export_frame = self.section(
+            "STEP 1: Extract text from Trados files to translate\n"
+            "  • Creates 'source.txt' (text to translate) and 'target.txt' (paste your translations here)\n"
+            "  • Skips already translated or locked sentences and removes duplicates automatically"
+        )
+        self.row(export_frame, 0, "Trados file(s):", self.paths["export_files_display"], "files")
+        self.row(export_frame, 1, "Save folder:", self.paths["export_folder"], "folder")
+        self.button(export_frame, "Extract Text Files (Export)", self.on_export_click).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
 
         # Sekcja Import
-        import_frame = self.section(">> Import << target.txt & export.json ==> all .sdlxliff files:\n  imports targets from target.txt via export.json back into original .sdlxliff files")
-        self.row(import_frame, 0, "Project JSON:", self.paths["import_json"], "file")
-        self.row(import_frame, 1, "Translated TXT:", self.paths["txt_to_import"], "file")
-        self.button(import_frame, "Import target.txt back to .sdlxliff files", self.on_import_click).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
+        import_frame = self.section(
+            "STEP 2: Put your translations back into Trados files\n"
+            "  • Make sure every line in 'target.txt' matches the same line number in 'source.txt'\n"
+            "  • A safe backup (.bak) of your original Trados files is created automatically"
+        )
+        self.row(import_frame, 0, "Project data (JSON):", self.paths["import_json"], "json")
+        self.row(import_frame, 1, "Translated text (TXT):", self.paths["txt_to_import"], "txt")
+        self.button(import_frame, "Save Translations to Trados (Import)", self.on_import_click).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
 
         # Status
         status_bar = ttk.Frame(self.root_win, style="Status.TFrame", height=32)
