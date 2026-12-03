@@ -1,164 +1,147 @@
 # TransMAiTE
 
-### SDLXLIFF ↔ JSON / TXT Converter
+### SDLXLIFF ↔ JSON / TXT desktop converter
 
-[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/) 
-[![GUI](https://img.shields.io/badge/GUI-tkinter%20%2F%20ttk-green.svg)](https://docs.python.org/3/library/tkinter.html)
+[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
+[![GUI](https://img.shields.io/badge/GUI-tkinter%20%7C%20ttk-green.svg)](https://docs.python.org/3/library/tkinter.html)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Download-Releases-orange.svg)](https://github.com/KarProg12/TransMAiTE/releases)
+[![Downloads](https://img.shields.io/badge/Download-Releases-orange.svg)](https://github.com/KarProg12/TransMAiTE/releases)
 
-**TransMAiTE** is a desktop application for exporting translatable segments from Trados `.sdlxliff` files and importing translations back into the original file.
+**TransMAiTE** is a desktop application for exporting translatable text from one or more Trados `.sdlxliff` files and importing translations back into the original files.
 
-It works with:
+It is useful when translations are prepared outside Trados Studio—for example with an AI tool or a text editor—while preserving SDLXLIFF segment structure and internal XML formatting tags.
 
-- `.sdlxliff` SDL Trados files
-- structured `export.json` files
-- editable `source.txt` and `target.txt` files
-- AI translation tools or external text editors
-
-The app extracts untranslated segments together with their internal XML formatting, lets you translate them outside Trados Studio, and then inserts the translations back into the SDLXLIFF document.
-
-No Python installation or third-party packages are required when using the released `.exe` version.
+No third-party Python packages are required when running from source, and no Python installation or dependencies are required when using the released executable.
 
 ---
 
 ## Table of Contents
 
-- [Features](#features)
+- [Key Features](#key-features)
 - [How It Works](#how-it-works)
-- [Output Files](#output-files)
+- [Exported Files](#exported-files)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Supported Translation Behavior](#supported-translation-behavior)
 - [Project Structure](#project-structure)
-- [Technologies](#technologies)
 - [Important Notes](#important-notes)
 - [License](#license)
 
 ---
 
-## Features
+## Key Features
 
-### Export — SDLXLIFF to JSON and TXT
+### Single-file and batch export
 
-The export action creates a project folder containing:
+- Select one or multiple `.sdlxliff` files.
+- Export unique translatable segments into one `export.json` project.
+- Create a single editable `source.txt` and `target.txt` for an entire batch.
+- Identify repeated source text across selected files.
+- Use streaming XML parsing to process large files efficiently.
 
-- `export.json` — segment data and repeated-source information
-- `source.txt` — source text, one segment per line
-- `target.txt` — initially empty, ready for translation
+### Import and repopulation
 
-Exported data includes:
+- Synchronize translated lines from `target.txt` into `export.json`.
+- Insert translations back into all referenced SDLXLIFF files.
+- Preserve internal source tags such as `<g>` and `<x/>`.
+- Set imported segment definitions to `Draft`.
+- Mark automatically propagated repeated segments with `origin="auto-propagated"`.
+- Create a `.bak` copy of every original SDLXLIFF file before the first import.
 
-- `trans-unit_id`
-- `seg_id`
-- segment status
-- source text
-- existing target text
-- internal XML formatting tags such as `<g>` and `<x/>`
+### Segments excluded from export
 
-The following segments are skipped:
+The exporter skips segments that are:
 
-- segments with `locked="true"`
+- locked with `locked="true"`
 - `Translated`
 - `ApprovedTranslation`
 - `ApprovedSignOff`
 - `RejectedTranslation`
 - `RejectedSignOff`
 
-Export uses streaming XML parsing with `xml.etree.ElementTree.iterparse`, so trans-unit elements can be processed and released one at a time.
+### Graphical interface
 
-### Import — TXT to JSON to SDLXLIFF
-
-The import action reads a translated `target.txt`, updates `export.json`, and writes the translations into the SDLXLIFF file.
-
-Import behavior:
-
-- TXT line count must match the number of exported JSON segments
-- trailing empty lines in the TXT file are ignored
-- empty lines in the middle are preserved as empty translations
-- internal newlines are represented as `\n` in TXT files
-- `\n` is converted back to a real newline in JSON
-- translation tags are parsed as XML when possible
-- plain text is used as a fallback for invalid XML content
-- imported segment definitions are set to the `Draft` confirmation status
-- repeated source text is propagated to matching segments
-- propagated segments are marked with `origin="auto-propagated"`
-- a backup copy is created on the first import
-
-The app also reports the number of translated segments inserted, while the console reports additional comparison and propagation details.
-
-### Graphical Interface
-
-- standard-library `tkinter` / `ttk` interface
-- dark interface theme
-- status bar with success and error messages
-- separate Export and Import sections
-- no external Python GUI packages required
-- automatic path filling after selecting the first SDLXLIFF file
-
-After selecting an SDLXLIFF file, TransMAiTE automatically fills:
-
-- the project/output folder
-- the original SDLXLIFF path in the Import section
-- the `export.json` path
-
-The translated TXT file and output SDLXLIFF file are still selected by the user.
+- Standard-library `tkinter` / `ttk` interface
+- Dark TransMAiTE theme
+- Automatic project folder and JSON/TXT path suggestions
+- Separate Export and Import workflows
+- Status bar and success, warning, and error dialogs
 
 ---
 
 ## How It Works
 
 ```text
-.sdlxliff
-    ↓ Export
+Single or multiple .sdlxliff files
+              |
+              |  Export
+              v
 export.json + source.txt + target.txt
-    ↓ Translate target.txt or edit export.json
-export.json with translated targets
-    ↓ Import TXT → JSON → SDLXLIFF
-translated .sdlxliff
+              |
+              |  Translate target.txt or edit export.json
+              v
+Translated target.txt
+              |
+              |  Import TXT → JSON → SDLXLIFF
+              v
+Original SDLXLIFF files updated in place
+Safe .bak copies created for original files
 ```
 
 ### 1. Export
 
-Select an SDLXLIFF file and an output folder, then press **Create folder and export**.
+Select one or more SDLXLIFF files and choose an output folder.
 
 The exporter:
 
-1. finds `<trans-unit>` elements
-2. reads source segment markers
-3. checks segment status and lock state
-4. preserves existing target text when available
-5. writes `export.json`, `source.txt`, and `target.txt`
+1. Parses `<trans-unit>` elements in streaming mode.
+2. Reads source segment markers from `seg-source`.
+3. Checks segment status and lock state.
+4. Removes duplicate source text.
+5. Preserves existing target text where available.
+6. Writes `export.json`, `source.txt`, and `target.txt`.
 
 ### 2. Translate
 
-Open `source.txt` and copy the source text into `target.txt`, keeping the same number and order of lines.
+Edit `target.txt`, keeping exactly one line for every exported segment.
 
-You may also edit the `target` values directly in `export.json`.
+You can also edit the `target` values directly in `export.json`. If a segment contains a newline, represent it as `\n` in the TXT file.
 
-Keep one segment per line. Use `\n` inside a TXT line if a translation should contain a newline.
+```text
+Source: Good morning.
+Target: Dzień dobry.
+
+Target with a newline:
+Pierwsza linia\nDruga linia
+```
 
 ### 3. Import
 
-Select:
+Select `export.json` and the translated `target.txt`, then start the import.
 
-- the original SDLXLIFF file
-- `export.json`
-- the translated `target.txt`
+TransMAiTE:
 
-Choose the destination SDLXLIFF file and press **Import `.json` to `.sdlxliff`**.
+- updates JSON targets from the TXT lines;
+- propagates matching repeated-source translations;
+- inserts targets into matching trans-unit and segment IDs;
+- updates the segment confirmation status to `Draft`; and
+- writes the updated SDLXLIFF files.
 
-The TXT is first synchronized with JSON. JSON translations are then inserted into matching `<trans-unit>` and segment IDs in the SDLXLIFF XML.
+In batch mode, one TXT file can update all SDLXLIFF files referenced by `export.json`.
 
 ---
 
-## Output Files
+## Exported Files
 
 ### `export.json`
+
+Contains segment metadata, source and target text, repetition information, and source SDLXLIFF paths for batch operations.
 
 ```json
 {
   "segments": [
     {
+      "file": "C:/Projects/document.sdlxliff",
       "trans-unit_id": "123",
       "seg_id": "1",
       "status": "Not Translated",
@@ -166,11 +149,18 @@ The TXT is first synchronized with JSON. JSON translations are then inserted int
       "target": "Translated text"
     }
   ],
-  "repetitions": {}
+  "repetitions": {
+    "Repeated source text": [
+      ["C:/Projects/document.sdlxliff", "123", "1"],
+      ["C:/Projects/document.sdlxliff", "124", "1"]
+    ]
+  }
 }
 ```
 
 ### `source.txt`
+
+Contains the unique source segments, one segment per line:
 
 ```text
 Source text
@@ -179,30 +169,36 @@ Another source segment
 
 ### `target.txt`
 
+Contains translations in the same order as `source.txt`:
+
 ```text
 Translated text
 Another translated segment
 ```
 
-### Backup
+Internal newlines are written as `\n` in TXT files and converted back to real newline characters during JSON import.
 
-When importing for the first time, TransMAiTE creates:
+### Backup files
+
+Before the first import into an SDLXLIFF file, TransMAiTE creates:
 
 ```text
 original_filename.sdlxliff.bak
 ```
 
-The backup is stored next to `export.json` and is created only if it does not already exist.
+The backup is stored beside `export.json` and is created only if it does not already exist.
 
 ---
 
 ## Installation
 
-### Released executable
+### Download a release
 
-1. Download the latest release.
-2. Run the `.exe` file.
-3. No Python installation or third-party package installation is required.
+1. Open the [Releases page](https://github.com/KarProg12/TransMAiTE/releases).
+2. Download the latest `.exe` file.
+3. Run the executable.
+
+The Windows executable does not require Python or third-party package installation.
 
 ### Run from source
 
@@ -211,27 +207,42 @@ Requirements:
 - Python 3.11 or newer
 - `tkinter` / `ttk`
 
-From a terminal:
-
 ```bash
+git clone https://github.com/KarProg12/TransMAiTE.git
+cd TransMAiTE
 python transmAIte.py
 ```
 
-Only the Python standard library is used.
+The source project uses the Python standard library only.
 
 ---
 
 ## Usage
 
-1. Launch TransMAiTE.
-2. In **Export**, select the source `.sdlxliff` file.
-3. Select or confirm the output project folder.
-4. Export the segments.
-5. Translate `target.txt` or edit `export.json`.
-6. In **Import**, confirm the original SDLXLIFF and JSON paths.
-7. Select the translated `target.txt`.
-8. Choose the destination `.sdlxliff` file.
-9. Import the translations.
+1. Launch **TransMAiTE**.
+2. In **STEP 1**, select one or more source `.sdlxliff` files.
+3. Select or confirm the output folder.
+4. Click **Extract Text Files (Export)**.
+5. Open `target.txt` and add translations in the same order as `source.txt`.
+6. In **STEP 2**, confirm `export.json` and select `target.txt`.
+7. Click **Save Translations to Trados (Import)**.
+8. Open the updated SDLXLIFF files in Trados Studio.
+
+For multiple files, export creates a `_TransMAiTE_batch` folder beside the first selected file by default.
+
+---
+
+## Supported Translation Behavior
+
+- TXT line count must match the number of exported JSON segments.
+- Trailing empty lines are ignored.
+- Empty middle lines are preserved as empty translations.
+- Existing target text is included in `export.json` during export.
+- Repeated source text is deduplicated in the export and propagated during import.
+- Translations containing valid inline XML are inserted as XML fragments.
+- Invalid XML or plain text falls back to plain text inside the segment marker.
+- XML namespaces are registered before the SDLXLIFF file is written.
+- Tag mismatches and other development details are printed to the console.
 
 ---
 
@@ -239,50 +250,41 @@ Only the Python standard library is used.
 
 ```text
 TransMAiTE/
-├── transmAIte.py  # tkinter/ttk desktop interface
-├── converter.py    # SDLXLIFF, JSON, and TXT conversion logic
+├── transmAIte.py       # tkinter/ttk desktop interface
+├── converter.py         # SDLXLIFF, JSON, and TXT conversion logic
+├── transmAIte_icon.ico  # application icon
 ├── README.md
+├── TODO.md
 └── LICENSE
 ```
 
 ### `transmAIte.py`
 
-Provides the graphical interface, path selection, automatic path synchronization, status bar, task execution, and success/error dialogs.
+Provides the graphical interface, file and folder selection, automatic path synchronization, status messages, and task execution.
 
 ### `converter.py`
 
-Provides all conversion operations:
+Provides:
 
-- export SDLXLIFF → JSON + TXT
-- import TXT → JSON
-- import JSON → SDLXLIFF
-- XML namespace and tag handling
-- repeated-segment propagation
-- backup creation
-
----
-
-## Technologies
-
-- Python 3.11+
-- `tkinter` / `ttk`
-- `xml.etree.ElementTree`
-- SDLXLIFF 1.2 XML
-- JSON
-- plain text TXT files
+- SDLXLIFF export to JSON and TXT;
+- TXT import and synchronization with JSON;
+- JSON import into one or multiple SDLXLIFF files;
+- SDLXLIFF XML namespace and formatting-tag handling;
+- repeated-source propagation; and
+- automatic backup creation.
 
 ---
 
 ## Important Notes
 
-- Always keep a backup of important SDLXLIFF projects.
-- Target TXT files must contain exactly one line per exported segment, except ignored trailing empty lines.
-- Segment tags should be preserved when translating with AI tools.
-- Importing translations updates segment confirmation status to `Draft`.
-- Repeated source text may propagate the same translation to multiple segments.
-- Tag mismatches between source and translation are reported in the console.
-- The app intentionally creates the backup in the export/project folder, rather than alongside every output file.
-- XML names used by Trados are registered again before the output file is written.
+- Keep backups of important SDLXLIFF projects even though TransMAiTE creates `.bak` files.
+- Keep `source.txt` and `target.txt` line-aligned.
+- Avoid changing the source segment order in `source.txt`.
+- Preserve XML-like formatting tags when translating with AI tools.
+- The app updates source SDLXLIFF files in place and writes a `.bak` copy beside `export.json`.
+- The backup is created only once; subsequent imports do not replace it.
+- Import overwrites matching target markers and changes matching segment definitions to `Draft`.
+- The project has no third-party runtime dependencies.
 
 ---
 
