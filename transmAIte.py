@@ -1,49 +1,95 @@
-# Uproszczone GUI - ttk
-# Nic nie trzeba instalowac - ttk jest w Pythonie
-from tkinter import filedialog, messagebox
+import ctypes
+from tkinter import filedialog
 import tkinter as tk
-from tkinter import ttk
 from converter import Converter as CNV
+
+# Ostre czcionki na ekranach High-DPI (Windows) - wbudowane w Pythona
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)
+except Exception:
+    pass
+
+
+def draw_rounded_rect(canvas, x1, y1, x2, y2, r=14, **kwargs):
+    """Rysuje gladki, zaokraglony prostokat na wbudowanym Canvas."""
+    points = [
+        x1 + r, y1,
+        x2 - r, y1,
+        x2, y1,
+        x2, y1 + r,
+        x2, y2 - r,
+        x2, y2,
+        x2 - r, y2,
+        x1 + r, y2,
+        x1, y2,
+        x1, y2 - r,
+        x1, y1 + r,
+        x1, y1,
+    ]
+    return canvas.create_polygon(points, smooth=True, **kwargs)
+
+
+class RoundedButton(tk.Canvas):
+    """Nowoczesny, zaokraglony przycisk w czystym tkinter."""
+    def __init__(self, parent, text, command, bg_parent, fill="#46B868", hover="#5CC97D",
+                 pressed="#156B2E", fg="#0B140E", font=("Segoe UI", 10, "bold"),
+                 height=36, radius=12, width=110):
+        super().__init__(parent, height=height, width=width, bg=bg_parent, highlightthickness=0, cursor="hand2")
+        self.command = command
+        self.fill_color = fill
+        self.hover_color = hover
+        self.pressed_color = pressed
+        self.fg_color = fg
+        self.font = font
+        self.radius = radius
+        self.text_str = text
+
+        self.bind("<Configure>", self._redraw)
+        self.bind("<Enter>", lambda e: self._set_color(self.hover_color))
+        self.bind("<Leave>", lambda e: self._set_color(self.fill_color))
+        self.bind("<ButtonPress-1>", lambda e: self._set_color(self.pressed_color))
+        self.bind("<ButtonRelease-1>", self._on_release)
+
+    def _redraw(self, event=None):
+        self.delete("all")
+        w, h = self.winfo_width(), self.winfo_height()
+        if w < 4 or h < 4:
+            return
+        self.rect = draw_rounded_rect(self, 1, 1, w - 1, h - 1, r=self.radius, fill=self.fill_color, outline="")
+        self.create_text(w // 2, h // 2, text=self.text_str, fill=self.fg_color, font=self.font)
+
+    def _set_color(self, color):
+        if hasattr(self, "rect"):
+            self.itemconfig(self.rect, fill=color)
+
+    def _on_release(self, event):
+        self._set_color(self.hover_color)
+        if self.command:
+            self.command()
 
 
 class TransMAiTE:
     def __init__(self):
-        # Kolory z ikony aplikacji: ciemne tlo + zielen z ikony
-        self.BG_DARK = "#232323"
-        self.CARD_DARK = "#2E2E2E"
-        self.BORDER_DARK = "#3A3A3A"
-        self.GREEN_DARK = "#18863F"
-        self.GREEN_MAIN = "#5ABC6F"
-        self.GREEN_LIGHT = "#2A3D30"
+        # Paleta dopasowana do ikony, spokojna i przyjazna dla oczu
+        self.BG_DARK = "#181E1A"        # Ciemne tlo z nuta zieleni
+        self.CARD_DARK = "#222A25"      # Karta sekcji
+        self.BORDER_DARK = "#36453C"    # Subtelna ramka karty
+        self.INPUT_BG = "#121714"       # Tlo pola tekstowego
+        self.GREEN_DARK = "#156B2E"     # Ciemna zielen (gorny pasek + klikniecie)
+        self.GREEN_MAIN = "#46B868"     # Stonowana, czytelna zielen przyciskow
+        self.GREEN_LIGHT = "#1E2D24"    # Pasek statusu
+        self.TEXT_LIGHT = "#F2F5F3"     # Miekka biel - wysoki kontrast
 
         self.root_win = tk.Tk()
         self.root_win.title("TransMAiTE")
-        self.root_win.geometry("694x510")
+        self.root_win.geometry("775x648")
         self.root_win.configure(bg=self.BG_DARK)
 
-        # Style ttk - kolory ustawiamy RAZ tutaj, widgety tylko wybieraja styl
-        self.style = ttk.Style()
-        self.style.theme_use("clam")
-        self.style.configure("Top.TFrame", background=self.GREEN_DARK)
-        self.style.configure("Top.TLabel", background=self.GREEN_DARK, foreground="white", font=("Segoe UI", 14, "bold"))
-        self.style.configure("TopSmall.TLabel", background=self.GREEN_DARK, foreground="#D6F5DD", font=("Segoe UI", 9))
-        self.style.configure("Card.TFrame", background=self.CARD_DARK, bordercolor=self.BORDER_DARK, borderwidth=1, relief="solid")
-        self.style.configure("Body.TFrame", background=self.CARD_DARK)
-        self.style.configure("Title.TLabel", background=self.GREEN_MAIN, foreground="black", font=("Segoe UI", 10, "bold"))
-        self.style.configure("Row.TLabel", background=self.CARD_DARK, foreground="white", font=("Segoe UI", 9))
-        self.style.configure("TEntry", fieldbackground=self.BG_DARK, foreground="white", insertcolor="white", font=("Segoe UI", 9), padding=3)
-        self.style.configure("Green.TButton", background=self.GREEN_MAIN, foreground="black", font=("Segoe UI", 9, "bold"), padding=3)
-        self.style.map("Green.TButton", background=[("active", self.GREEN_DARK), ("pressed", self.GREEN_DARK)])
-        self.style.configure("BigGreen.TButton", background=self.GREEN_MAIN, foreground="black", font=("Segoe UI", 10, "bold"), padding=4)
-        self.style.map("BigGreen.TButton", background=[("active", self.GREEN_DARK), ("pressed", self.GREEN_DARK)])
-        self.style.configure("Status.TFrame", background=self.GREEN_LIGHT)
-        self.style.configure("Status.TLabel", background=self.GREEN_LIGHT, foreground="white", font=("Segoe UI", 9))
-
         # Gorny pasek
-        top = ttk.Frame(self.root_win, style="Top.TFrame", height=40)
+        top = tk.Frame(self.root_win, bg=self.GREEN_DARK, height=46)
         top.pack(fill="x")
         top.pack_propagate(False)
-        ttk.Label(top, text="  TransMAiTE", style="Top.TLabel").pack(side="left")
+        tk.Label(top, text="   TransMAiTE", bg=self.GREEN_DARK, fg="white", font=("Segoe UI", 15, "bold")).pack(side="left", fill="y")
 
         # Lista wybranych plikow .sdlxliff
         self.selected_files = []
@@ -57,6 +103,119 @@ class TransMAiTE:
 
         self.build_ui()
         self.converter = CNV()
+
+    def show_dialog(self, title, message, is_error=False):
+        """Zaokraglone, czytelne okno komunikatu."""
+        dialog = tk.Toplevel(self.root_win)
+        dialog.title(title)
+        dialog.configure(bg=self.BG_DARK)
+        dialog.resizable(False, False)
+        dialog.transient(self.root_win)
+        dialog.grab_set()
+
+        card = self.create_rounded_card(dialog, pady=(14, 14), padx=14)
+        header_bg = "#D9534F" if is_error else self.GREEN_MAIN
+        header_fg = "white" if is_error else "#0B140E"
+
+        pill = tk.Canvas(card, height=34, bg=self.CARD_DARK, highlightthickness=0)
+        pill.pack(fill="x", pady=(0, 12))
+        pill.bind("<Configure>", lambda e: (
+            pill.delete("all"),
+            draw_rounded_rect(pill, 0, 0, e.width, e.height, r=10, fill=header_bg, outline=""),
+            pill.create_text(14, e.height // 2, text=title, fill=header_fg, font=("Segoe UI", 11, "bold"), anchor="w")
+        ))
+
+        tk.Label(card, text=message, bg=self.CARD_DARK, fg=self.TEXT_LIGHT, font=("Segoe UI", 11), wraplength=420, justify="left").pack(anchor="w", pady=(0, 16))
+        RoundedButton(card, "OK", dialog.destroy, bg_parent=self.CARD_DARK, height=38, radius=12, font=("Segoe UI", 11, "bold")).pack(fill="x")
+
+        dialog.update_idletasks()
+        x = self.root_win.winfo_x() + (self.root_win.winfo_width() - dialog.winfo_width()) // 2
+        y = self.root_win.winfo_y() + (self.root_win.winfo_height() - dialog.winfo_height()) // 2
+        dialog.geometry(f"+{x}+{y}")
+        self.root_win.wait_window(dialog)
+
+    def create_rounded_card(self, parent, padx=16, pady=(14, 4)):
+        """Tworzy zaokraglona karte sekcji z delikatna ramka."""
+        wrapper = tk.Canvas(parent, bg=self.BG_DARK, highlightthickness=0)
+        wrapper.pack(fill="x", padx=padx, pady=pady)
+
+        body = tk.Frame(wrapper, bg=self.CARD_DARK)
+        win_id = wrapper.create_window(14, 14, window=body, anchor="nw")
+
+        def _resize(event=None):
+            w = wrapper.winfo_width()
+            body.update_idletasks()
+            h = body.winfo_reqheight() + 28
+            wrapper.configure(height=h)
+            wrapper.delete("bg_card")
+            draw_rounded_rect(wrapper, 1, 1, w - 1, h - 1, r=16, fill=self.CARD_DARK, outline=self.BORDER_DARK, width=1, tags="bg_card")
+            wrapper.tag_lower("bg_card")
+            wrapper.itemconfigure(win_id, width=w - 28)
+
+        wrapper.bind("<Configure>", _resize)
+        body.bind("<Configure>", _resize)
+        return body
+
+    def section(self, step_title, bullets, pill_height=76):
+        card = self.create_rounded_card(self.root_win)
+
+        # Zaokraglony pasek naglowka wewnatrz karty
+        pill = tk.Canvas(card, height=pill_height, bg=self.CARD_DARK, highlightthickness=0)
+        pill.pack(fill="x", pady=(0, 10))
+
+        def _draw_pill(event):
+            pill.delete("all")
+            draw_rounded_rect(pill, 0, 0, event.width, event.height, r=12, fill=self.GREEN_MAIN, outline="")
+            pill.create_text(14, 18, text=step_title, fill="#0B140E", font=("Segoe UI", 11, "bold"), anchor="w")
+            pill.create_text(14, 52, text=bullets.lstrip("\n"), fill="#0B140E", font=("Segoe UI", 9, "bold"),
+                             anchor="w")
+
+        pill.bind("<Configure>", _draw_pill)
+
+        grid_frame = tk.Frame(card, bg=self.CARD_DARK)
+        grid_frame.pack(fill="x")
+        return grid_frame
+
+    def row(self, frame, row_number, label, path_variable, choice_type):
+        tk.Label(frame, text=label, bg=self.CARD_DARK, fg=self.TEXT_LIGHT, font=("Segoe UI", 10, "bold")).grid(row=row_number, column=0, sticky="w", pady=6)
+
+        # Zaokraglone pole tekstowe
+        entry_box = tk.Canvas(frame, height=34, bg=self.CARD_DARK, highlightthickness=0)
+        entry_box.grid(row=row_number, column=1, sticky="ew", padx=10, pady=6)
+
+        entry = tk.Entry(
+            entry_box,
+            textvariable=path_variable,
+            bg=self.INPUT_BG,
+            fg="white",
+            insertbackground="white",
+            relief="flat",
+            bd=0,
+            font=("Segoe UI", 10)
+        )
+        entry_win = entry_box.create_window(10, 17, window=entry, anchor="w")
+
+        def _resize_entry(event):
+            entry_box.delete("box")
+            draw_rounded_rect(entry_box, 1, 1, event.width - 1, event.height - 1, r=10, fill=self.INPUT_BG, outline=self.BORDER_DARK, width=1, tags="box")
+            entry_box.tag_lower("box")
+            entry_box.itemconfigure(entry_win, width=max(20, event.width - 20))
+
+        entry_box.bind("<Configure>", _resize_entry)
+
+        # Zaokraglony przycisk Browse...
+        btn = RoundedButton(
+            frame,
+            text="Browse...",
+            command=lambda: self.choose_path(path_variable, choice_type),
+            bg_parent=self.CARD_DARK,
+            height=34,
+            width=105,
+            radius=10,
+            font=("Segoe UI", 10, "bold")
+        )
+        btn.grid(row=row_number, column=2, pady=6)
+        frame.grid_columnconfigure(1, weight=1)
 
     def choose_path(self, path_variable, choice_type):
         if choice_type == "files":
@@ -108,81 +267,80 @@ class TransMAiTE:
                     self.paths["import_json"].set(chosen + "/export.json")
                     self.paths["txt_to_import"].set(chosen + "/target.txt")
 
-    def section(self, title):
-        outer = ttk.Frame(self.root_win, style="Card.TFrame")
-        outer.pack(fill="x", padx=12, pady=(12, 4))
-        ttk.Label(outer, text="  " + title, style="Title.TLabel", anchor="w").pack(fill="x", ipady=8)
-        body = ttk.Frame(outer, style="Body.TFrame")
-        body.pack(fill="x", padx=10, pady=10)
-        return body
-
-    def row(self, frame, row_number, label, path_variable, choice_type):
-        ttk.Label(frame, text=label, style="Row.TLabel").grid(row=row_number, column=0, sticky="w", pady=4)
-        ttk.Entry(frame, textvariable=path_variable).grid(row=row_number, column=1, sticky="ew", padx=8, pady=4)
-        ttk.Button(frame, text="Browse...", style="Green.TButton", command=lambda: self.choose_path(path_variable, choice_type)).grid(row=row_number, column=2, pady=4)
-        frame.grid_columnconfigure(1, weight=1)
-
-    def button(self, frame, text, command):
-        return ttk.Button(frame, text=text, style="BigGreen.TButton", command=command)
-
     def on_export_click(self):
         out_folder = self.paths["export_folder"].get()
         if not self.selected_files or not out_folder:
-            messagebox.showwarning("Missing files", "Please select your Trados file(s) and an output folder first.")
+            self.show_dialog("Missing files", "Please select your Trados file(s) and an output folder first.", is_error=True)
             return
         try:
             count = self.converter.export(self.selected_files, out_folder)
             message = f"Success! Extracted {count} sentences to translate. Check 'source.txt' in your output folder."
-            messagebox.showinfo("Export Complete", message)
             self.status.set(message)
+            self.show_dialog("Export Complete", message)
         except Exception as error:
             self.status.set("ERROR: " + str(error))
-            messagebox.showerror("Error", str(error))
+            self.show_dialog("Error", str(error), is_error=True)
 
     def on_import_click(self):
         txt_file = self.paths["txt_to_import"].get()
         json_file = self.paths["import_json"].get()
         if not txt_file or not json_file:
-            messagebox.showwarning("Missing files", "Please select both 'export.json' and your translated 'target.txt' file.")
+            self.show_dialog("Missing files", "Please select both 'export.json' and your translated 'target.txt' file.", is_error=True)
             return
         try:
             count = self.converter.import_many(txt_file, json_file)
             if count == 0:
                 message = "Nothing imported: 'target.txt' is empty or has a different number of lines than 'source.txt'."
-                messagebox.showwarning("Nothing Imported", message)
+                self.status.set(message)
+                self.show_dialog("Nothing Imported", message, is_error=True)
             else:
                 message = f"Success! Saved {count} translated sentences back into your Trados file(s)."
-                messagebox.showinfo("Import Complete", message)
-            self.status.set(message)
+                self.status.set(message)
+                self.show_dialog("Import Complete", message)
         except Exception as error:
             self.status.set("ERROR: " + str(error))
-            messagebox.showerror("Error", str(error))
+            self.show_dialog("Error", str(error), is_error=True)
 
     def build_ui(self):
-        # Sekcja Export
+        # Sekcja Export (Krok 1)
         export_frame = self.section(
-            "STEP 1: Extract text from Trados files to translate\n"
-            "  • Creates 'source.txt' (text to translate) and 'target.txt' (paste your translations here)\n"
-            "  • Skips already translated or locked sentences and removes duplicates automatically"
+            "STEP 1: Prepare text for translation",
+            "\n1. Select your Trados file(s) and output folder\n2. Click Export to create 'source.txt' (to translate) & 'target.txt' (paste translation here)"
         )
         self.row(export_frame, 0, "Trados file(s):", self.paths["export_files_display"], "files")
         self.row(export_frame, 1, "Save folder:", self.paths["export_folder"], "folder")
-        self.button(export_frame, "Extract Text Files (Export)", self.on_export_click).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
+        RoundedButton(
+            export_frame,
+            text="1. Extract Text to Translate (Export)",
+            command=self.on_export_click,
+            bg_parent=self.CARD_DARK,
+            height=40,
+            radius=12,
+            font=("Segoe UI", 11, "bold")
+        ).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(10, 0))
 
-        # Sekcja Import
+        # Sekcja Import (Krok 2)
         import_frame = self.section(
-            "STEP 2: Put your translations back into Trados files\n"
-            "  • Make sure every line in 'target.txt' matches the same line number in 'source.txt'\n"
-            "  • A safe backup (.bak) of your original Trados files is created automatically"
+            "STEP 2: Put translated text back into Trados .sdlxliff file",
+            "1. Translate 'source.txt' -> paste into 'target.txt' (keep same line count)\n2. Click Import below"
         )
-        self.row(import_frame, 0, "Project data (JSON):", self.paths["import_json"], "json")
-        self.row(import_frame, 1, "Translated text (TXT):", self.paths["txt_to_import"], "txt")
-        self.button(import_frame, "Save Translations to Trados (Import)", self.on_import_click).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
+        self.row(import_frame, 0, "Project file (JSON):", self.paths["import_json"], "json")
+        self.row(import_frame, 1, "Translated file (TXT):", self.paths["txt_to_import"], "txt")
+        RoundedButton(
+            import_frame,
+            text="2. Save Translations into Trados (Import)",
+            command=self.on_import_click,
+            bg_parent=self.CARD_DARK,
+            height=40,
+            radius=12,
+            font=("Segoe UI", 11, "bold")
+        ).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(10, 0))
 
-        # Status
-        status_bar = ttk.Frame(self.root_win, style="Status.TFrame", height=32)
+        # Status na dole
+        status_bar = tk.Frame(self.root_win, bg=self.GREEN_LIGHT, height=38)
         status_bar.pack(fill="x", side="bottom")
-        ttk.Label(status_bar, textvariable=self.status, style="Status.TLabel").pack(anchor="w", padx=14, pady=5)
+        tk.Label(status_bar, textvariable=self.status, bg=self.GREEN_LIGHT, fg=self.TEXT_LIGHT,
+                 font=("Segoe UI", 10)).pack(anchor="w", padx=16, pady=7)
 
     def run(self):
         self.root_win.mainloop()
