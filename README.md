@@ -3,7 +3,7 @@
 ### SDLXLIFF ↔ JSON / TXT desktop converter
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
-[![GUI](https://img.shields.io/badge/GUI-tkinter%20%7C%20ttk-green.svg)](https://docs.python.org/3/library/tkinter.html)
+[![GUI](https://img.shields.io/badge/GUI-tkinter-green.svg)](https://docs.python.org/3/library/tkinter.html)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 [![Downloads](https://img.shields.io/badge/Download-Releases-orange.svg)](https://github.com/KarProg12/TransMAiTE/releases)
 
@@ -18,6 +18,7 @@ No third-party Python packages are required when running from source, and no Pyt
 ## Table of Contents
 
 - [Key Features](#key-features)
+- [Graphical Interface](#graphical-interface)
 - [How It Works](#how-it-works)
 - [Exported Files](#exported-files)
 - [Installation](#installation)
@@ -61,11 +62,23 @@ The exporter skips segments that are:
 
 ### Graphical interface
 
-- Standard-library `tkinter` / `ttk` interface
-- Dark TransMAiTE theme
-- Automatic project folder and JSON/TXT path suggestions
-- Separate Export and Import workflows
-- Status bar and success, warning, and error dialogs
+- Redesigned `tkinter` interface with a dark green theme.
+- Sharp Windows fonts, including file-picker dialogs, with High-DPI awareness.
+- Rounded cards, buttons, input fields, status bars, and custom dialogs.
+- Automatic project-folder and `export.json` / `target.txt` path suggestions.
+- Separate, clearly numbered **Export** and **Import** workflows.
+- Status bar and dedicated success, warning, and error dialogs.
+
+## Graphical Interface
+
+The latest GUI uses the `tkinter` standard library directly rather than `ttk` widgets:
+
+- The two workflow steps are shown in rounded, green section cards.
+- File and folder paths can be entered or selected with **Browse...** buttons.
+- Batch selections display the number of selected files and suggest a `_TransMAiTE_batch` output folder.
+- Large action buttons are rendered on rounded canvases with hover and pressed states.
+- The application enables Windows DPI awareness when available, so text remains sharp on High-DPI displays and in native file dialogs.
+- Success and error notifications use custom centered dialogs instead of the system message boxes.
 
 ---
 
@@ -205,7 +218,7 @@ The Windows executable does not require Python or third-party package installati
 Requirements:
 
 - Python 3.11 or newer
-- `tkinter` / `ttk`
+- `tkinter`
 
 ```bash
 git clone https://github.com/KarProg12/TransMAiTE.git
@@ -220,12 +233,12 @@ The source project uses the Python standard library only.
 ## Usage
 
 1. Launch **TransMAiTE**.
-2. In **STEP 1**, select one or more source `.sdlxliff` files.
+2. In **STEP 1: Prepare text for translation**, select one or more source `.sdlxliff` files.
 3. Select or confirm the output folder.
-4. Click **Extract Text Files (Export)**.
+4. Click **1. Extract Text to Translate (Export)**.
 5. Open `target.txt` and add translations in the same order as `source.txt`.
-6. In **STEP 2**, confirm `export.json` and select `target.txt`.
-7. Click **Save Translations to Trados (Import)**.
+6. In **STEP 2: Put translated text back into Trados .sdlxliff file**, confirm `export.json` and select `target.txt`.
+7. Click **2. Save Translations into Trados (Import)**.
 8. Open the updated SDLXLIFF files in Trados Studio.
 
 For multiple files, export creates a `_TransMAiTE_batch` folder beside the first selected file by default.
@@ -250,7 +263,7 @@ For multiple files, export creates a `_TransMAiTE_batch` folder beside the first
 
 ```text
 TransMAiTE/
-├── transmAIte.py       # tkinter/ttk desktop interface
+├── transmAIte.py       # tkinter desktop interface
 ├── converter.py         # SDLXLIFF, JSON, and TXT conversion logic
 ├── transmAIte_icon.ico  # application icon
 ├── README.md
@@ -260,7 +273,15 @@ TransMAiTE/
 
 ### `transmAIte.py`
 
-Provides the graphical interface, file and folder selection, automatic path synchronization, status messages, and task execution.
+Provides:
+
+- the redesigned graphical interface;
+- Windows High-DPI awareness for sharp application and file-dialog text;
+- rounded cards, buttons, inputs, and custom dialogs;
+- file and folder selection;
+- automatic path synchronization;
+- status messages; and
+- export and import task execution.
 
 ### `converter.py`
 
@@ -285,6 +306,7 @@ Provides:
 - The backup is created only once; subsequent imports do not replace it.
 - Import overwrites matching target markers and changes matching segment definitions to `Draft`.
 - The project has no third-party runtime dependencies.
+- High-DPI awareness is attempted only on Windows and safely ignored on other platforms.
 
 ---
 
