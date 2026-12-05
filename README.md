@@ -312,4 +312,5 @@ Provides:
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+Copyright (c) 2026 [Karol Stanek]. All rights reserved.
+This repository and its source code are made publicly available solely for viewing and portfolio evaluation purposes. Copying, modifying, distributing, or using any part of this code in personal or commercial projects without explicit written permission from the author is strictly prohibited.
