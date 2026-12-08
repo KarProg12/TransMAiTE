@@ -39,6 +39,7 @@ No third-party Python packages are required when running from source, and no Pyt
 - Create a single editable `source.txt` and `target.txt` for an entire batch.
 - Identify repeated source text across selected files.
 - Use streaming XML parsing to process large files efficiently.
+- Open the export folder directly after creating the project files.
 
 ### Import and repopulation
 
@@ -48,6 +49,7 @@ No third-party Python packages are required when running from source, and no Pyt
 - Set imported segment definitions to `Draft`.
 - Mark automatically propagated repeated segments with `origin="auto-propagated"`.
 - Create a `.bak` copy of every original SDLXLIFF file before the first import.
+- Open the project folder directly from the import workflow.
 
 ### Segments excluded from export
 
@@ -62,22 +64,26 @@ The exporter skips segments that are:
 
 ### Graphical interface
 
-- Redesigned `tkinter` interface with a dark green theme.
+- Redesigned `tkinter` interface with a modern dark theme.
+- Green-to-blue fade accents across workflow cards and action buttons.
 - Sharp Windows fonts, including file-picker dialogs, with High-DPI awareness.
 - Rounded cards, buttons, input fields, status bars, and custom dialogs.
 - Automatic project-folder and `export.json` / `target.txt` path suggestions.
-- Separate, clearly numbered **Export** and **Import** workflows.
+- Separate, clearly numbered **1. Export** and **2. Import** workflows.
+- Dedicated **Open Folder** buttons for quick access to project files.
 - Status bar and dedicated success, warning, and error dialogs.
 
 ## Graphical Interface
 
 The latest GUI uses the `tkinter` standard library directly rather than `ttk` widgets:
 
-- The two workflow steps are shown in rounded, green section cards.
+- The two workflow steps are shown in rounded, dark cards with green-to-blue fading accents.
 - File and folder paths can be entered or selected with **Browse...** buttons.
 - Batch selections display the number of selected files and suggest a `_TransMAiTE_batch` output folder.
-- Large action buttons are rendered on rounded canvases with hover and pressed states.
+- Large **1. Export** and **2. Import** action buttons use rounded canvases with hover and pressed states.
+- **Open Folder** buttons open the export or project folder in Windows File Explorer.
 - The application enables Windows DPI awareness when available, so text remains sharp on High-DPI displays and in native file dialogs.
+- The window icon is loaded from a PNG or ICO resource, with a fallback search for available ICO files.
 - Success and error notifications use custom centered dialogs instead of the system message boxes.
 
 ---
@@ -87,7 +93,7 @@ The latest GUI uses the `tkinter` standard library directly rather than `ttk` wi
 ```text
 Single or multiple .sdlxliff files
               |
-              |  Export
+              |  1. Export
               v
 export.json + source.txt + target.txt
               |
@@ -95,7 +101,7 @@ export.json + source.txt + target.txt
               v
 Translated target.txt
               |
-              |  Import TXT → JSON → SDLXLIFF
+              |  2. Import TXT → JSON → SDLXLIFF
               v
 Original SDLXLIFF files updated in place
 Safe .bak copies created for original files
@@ -113,6 +119,8 @@ The exporter:
 4. Removes duplicate source text.
 5. Preserves existing target text where available.
 6. Writes `export.json`, `source.txt`, and `target.txt`.
+
+After export, use **Open Folder** to open the folder containing `export.json`, `source.txt`, and `target.txt`.
 
 ### 2. Translate
 
@@ -141,6 +149,8 @@ TransMAiTE:
 - writes the updated SDLXLIFF files.
 
 In batch mode, one TXT file can update all SDLXLIFF files referenced by `export.json`.
+
+After import, use **Open Folder** to open the folder containing the project files.
 
 ---
 
@@ -235,11 +245,12 @@ The source project uses the Python standard library only.
 1. Launch **TransMAiTE**.
 2. In **STEP 1: Prepare text for translation**, select one or more source `.sdlxliff` files.
 3. Select or confirm the output folder.
-4. Click **1. Extract Text to Translate (Export)**.
-5. Open `target.txt` and add translations in the same order as `source.txt`.
-6. In **STEP 2: Put translated text back into Trados .sdlxliff file**, confirm `export.json` and select `target.txt`.
-7. Click **2. Save Translations into Trados (Import)**.
-8. Open the updated SDLXLIFF files in Trados Studio.
+4. Click **1. Export**.
+5. Use **Open Folder** or open `source.txt` and `target.txt` directly.
+6. Add translations to `target.txt` in the same order as `source.txt`.
+7. In **STEP 2: Put translated text back into Trados .sdlxliff file**, confirm `export.json` and select `target.txt`.
+8. Click **2. Import**.
+9. Open the updated SDLXLIFF files in Trados Studio.
 
 For multiple files, export creates a `_TransMAiTE_batch` folder beside the first selected file by default.
 
@@ -278,8 +289,10 @@ Provides:
 - the redesigned graphical interface;
 - Windows High-DPI awareness for sharp application and file-dialog text;
 - rounded cards, buttons, inputs, and custom dialogs;
+- green-to-blue workflow fades and hover states;
 - file and folder selection;
 - automatic path synchronization;
+- **Open Folder** actions for export and import paths;
 - status messages; and
 - export and import task execution.
 
@@ -307,10 +320,12 @@ Provides:
 - Import overwrites matching target markers and changes matching segment definitions to `Draft`.
 - The project has no third-party runtime dependencies.
 - High-DPI awareness is attempted only on Windows and safely ignored on other platforms.
+- Opening a folder uses Windows `os.startfile`; it is available on Windows releases.
 
 ---
 
 ## License
 
-`Copyright (c) 2026 [Karol Stanek]. All rights reserved.
-This repository and its source code are made publicly available solely for viewing and portfolio evaluation purposes. Copying, modifying, distributing, or using any part of this code in personal or commercial projects without explicit written permission from the author is strictly prohibited.`
+Copyright (c) 2026 Karol Stanek. All rights reserved.
+
+This repository and its source code are made publicly available solely for viewing and portfolio evaluation purposes. Copying, modifying, distributing, or using any part of this code in personal or commercial projects is not permitted without explicit written permission.
