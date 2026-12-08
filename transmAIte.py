@@ -152,6 +152,7 @@ class RoundedButton(tk.Canvas):
         self.configure(cursor="hand2" if state else "watch")
         self._redraw()
 
+
 class TransMAiTE:
     # Paleta kolorow dopasowana do ikony oraz wysokiego kontrastu dla czarnego tekstu
     BG_DARK = "#181E1A"          # Glebokie tlo okna
@@ -163,7 +164,7 @@ class TransMAiTE:
 
     # Akcenty Zielen
     GREEN_DARK = "#156B2E"
-    GREEN_MAIN = "#46B868"
+    GREEN_MAIN = "#038c43"
     GREEN_HOVER = "#5CC97D"
     GREEN_LIGHT = "#1E2D24"
     GREEN_MUTED = "#2B5E3C"      # Stonowana zielen do obramowania nieaktywnych pol
@@ -177,12 +178,11 @@ class TransMAiTE:
     def __init__(self):
         self.root_win = tk.Tk()
         self.root_win.title("TransMAiTE")
-        self._load_icon()
         self.root_win.geometry("780x606")
         self.root_win.minsize(720, 575)
         self.root_win.configure(bg=self.BG_DARK)
-        self._set_dark_titlebar(self.root_win)
 
+        self._icon_img = None
         self.selected_files = []
         self._converter = None
 
@@ -193,6 +193,8 @@ class TransMAiTE:
         self.status = tk.StringVar(value="Ready. Start with Step 1 to select your Trados file(s).")
 
         self.build_ui()
+        self._set_dark_titlebar(self.root_win)
+        self._load_icon()
 
     def _set_dark_titlebar(self, window):
         """Ustawia ciemny pasek tytulowy Windows 10/11 dla dowolnego okna."""
@@ -206,16 +208,54 @@ class TransMAiTE:
             pass
 
     def _load_icon(self):
-        """Laduje duza ikone aplikacji Zarowno w trybie skryptu, jak i z paczki .exe."""
+        """Laduje ikone aplikacji z pliku .png lub .ico (zarowno w skrypcie, jak i w PyInstaller)."""
         base_path = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-        for ico_name in ("transmAIte_icon_big.ico", "transmAIte_icon.ico"):
-            ico_path = os.path.join(base_path, ico_name)
-            if os.path.exists(ico_path):
+
+        png_names = "TransMAiTE_icon.png"
+        ico_names = "TransMAiTE_icon.ico"
+
+        # 1. Priorytetowo probujemy zaladowac PNG za pomoca iconphoto (najbardziej niezawodne)
+        for name in png_names:
+            png_path = os.path.join(base_path, name)
+            if os.path.isfile(png_path):
                 try:
-                    self.root_win.iconbitmap(ico_path)
-                    break
-                except Exception:
-                    pass
+                    self._icon_img = tk.PhotoImage(file=png_path)
+                    self.root_win.iconphoto(True, self._icon_img)
+                    return
+                except tk.TclError as err:
+                    print(f"Could not load PNG icon '{png_path}': {err}")
+
+        # 2. Zapasowo szukamy plikow .ico
+        icon_paths = [os.path.join(base_path, name) for name in ico_names]
+        try:
+            icon_paths.extend(
+                os.path.join(base_path, name)
+                for name in os.listdir(base_path)
+                if name.lower().endswith(".ico")
+            )
+        except OSError:
+            pass
+
+        checked_paths = set()
+        for ico_path in icon_paths:
+            normalized_path = os.path.normcase(os.path.abspath(ico_path))
+            if normalized_path in checked_paths:
+                continue
+            checked_paths.add(normalized_path)
+
+            if not os.path.isfile(ico_path):
+                continue
+
+            try:
+                self.root_win.iconbitmap(ico_path)
+                return
+            except tk.TclError as err:
+                print(f"Could not load ICO icon '{ico_path}': {err}")
+
+        print(
+            "TransMAiTE icon was not found. Put the .png or .ico file next to "
+            "transmAIte.py (or include it in the PyInstaller bundle)."
+        )
 
     def _get_converter(self):
         """Leniwy import klasy Converter dopiero w momencie pierwszego uzycia."""
@@ -536,7 +576,7 @@ class TransMAiTE:
 
         self.export_btn = RoundedButton(
             export_frame,
-            text="1. Extract Text to Translate (Export)",
+            text="1. Export",
             command=self.on_export_click,
             bg_parent=self.CARD_DARK,
             fill=self.GREEN_MAIN,
@@ -578,7 +618,7 @@ class TransMAiTE:
 
         self.import_btn = RoundedButton(
             import_frame,
-            text="2. Save Translations into Trados (Import)",
+            text="2. Import",
             command=self.on_import_click,
             bg_parent=self.CARD_DARK,
             fill=self.BLUE_MAIN,
